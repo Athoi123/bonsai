@@ -2,22 +2,63 @@ const decor=[['Quiet deck','',0],['Tea set','🍵',5],['Paper lantern','🏮',15
 const balance=()=>s.log.reduce((a,l)=>a+l.min,0)-(s.owned||[]).reduce((a,i)=>a+decor[i][2],0)
 function updateGarden(m){
  document.querySelector("aside button").lastChild.textContent=" "+(s.nick?.slice(0,10)||"My plan")
- wallet.innerHTML='<i data-lucide=coins></i>'+balance()
+ wallet.setAttribute('aria-label','Shop · '+balance()+' coins')
+ wallet.innerHTML='<i data-lucide=coins></i>'+balance()+' · Shop'
  goal.textContent=m>=(s.goal||25)?'✓ Goal met':'/ '+(s.goal||25)
- ornament.textContent=decor[s.dec||0][1]
+ paintDeck()
+}
+decor.push(['Christmas tree','🎄',15],['Snowman','⛄',10],['Presents','🎁',5],['Winter lights','✨',20],['Sakura picnic','🌸',12],['Halloween','🎃',18])
+const style=document.createElement('style')
+style.textContent=`
+#wallet{gap:5px;font-size:15px}
+@media(max-width:400px){header{padding-inline:8px}strong{font-size:21px;gap:2px}strong svg{width:31px}#wallet{font-size:13px}}
+#ornament{display:flex;align-items:end;left:43%;bottom:11%;pointer-events:none}
+#ornament span{font-size:.7em;margin:0 -.1em}
+#ornament span:first-child{font-size:1em}
+#ornament span:nth-child(3){font-size:.5em}
+@media(max-width:850px),(max-aspect-ratio:1/1){#ornament{left:4%;bottom:13%;font-size:44px}}
+#garland{position:absolute;width:min(42vw,65vh);left:69%;transform:translateX(-50%);bottom:48%;pointer-events:none}
+@media(max-width:850px),(max-aspect-ratio:1/1){#garland{left:50%;width:min(70vw,calc(max(780px,100svh) - 590px));bottom:calc(10% + min(46vw, max(115px,55svh - 315px)))}}
+.shopStats{background:#ffedc9;padding:12px;border-radius:16px;color:#79512a}
+.tile small{color:#fff;background:#456343;padding:5px 10px;border-radius:18px}
+.tile:disabled small{background:#514c45}
+.tile{padding:12px 4px;gap:5px}
+.tile.winter{background:#e2efed}
+.tile.winter small{background:#963f39}
+.tile[aria-pressed=true]{outline:2px solid #52734a}
+`
+document.head.append(style)
+function equipped(){return s.display??(s.dec?[s.dec]:[])}
+function paintDeck(){
+ const list=equipped()
+ ornament.innerHTML=list.filter(i=>i!==9).map(i=>'<span>'+decor[i][1]+'</span>').join('')
+ document.getElementById('garland')?.remove()
+ if(list.includes(9)||list.includes(6)){
+  const bulbs=Array.from({length:17},(_,i)=>{
+   const x=10+i*17.5,y=8+Math.sin(i*Math.PI/8)**2*24
+   return '<circle cx="'+x+'" cy="'+(y+4)+'" r="4.6" fill="'+['#ffda68','#e5544d','#fdfbd0','#60c7bd'][i%4]+'" stroke="#765034" stroke-width=".7"/>'
+  }).join('')
+  ornament.insertAdjacentHTML('afterend','<svg id="garland" viewBox="0 0 300 50" aria-hidden="true"><path d="M10 8 Q80 56 150 8 Q220 56 290 8" fill="none" stroke="#54452e" stroke-width="2"/>'+bulbs+'</svg>')
+ }
 }
 function shop(){
- show('Garden shop','<p>'+balance()+' coins · Earn one per focus minute. Tap to buy and display a decoration.</p><div class=grid>'+decor.map(([name,art,cost],i)=>{
- const owned=!cost||s.owned?.includes(i)
- return '<button class=tile onclick="buy('+i+')" '+(!owned&&balance()<cost?'disabled':'')+'><big>'+(art||'🌿')+'</big>'+name+'<small>'+((s.dec||0)===i?'On display':owned?'Display':cost+' coins')+'</small></button>'
- }).join('')+'</div>')
+ const coins=balance(),earned=s.log.reduce((a,l)=>a+l.min,0)
+ const group=ids=>'<div class="grid">'+ids.map(i=>{
+  const [name,art,cost]=decor[i],owned=!cost||s.owned?.includes(i),on=i?equipped().includes(i):!equipped().length
+  const action=i===0?'Clear deck':on?'Remove':owned?'Display':coins>=cost?'Buy · '+cost+' coins':cost+' coins · '+(cost-coins)+' short'
+  return '<button class="tile '+(i>=6&&i<=9?'winter':'')+'" aria-pressed="'+on+'" onclick="buy('+i+')" '+(!owned&&coins<cost?'disabled':'')+'><big>'+(art||'🌿')+'</big>'+name+'<small>'+action+'</small></button>'
+ }).join('')+'</div>'
+ show('Garden shop','<div class=shopStats>'+coins+' coins available · '+earned+' earned · '+(earned-coins)+' spent</div><p>Earn 1 coin per completed focus minute. Display up to 3 items together. A fourth replaces the oldest.</p><h3>Christmas collection</h3>'+group([6,7,8,9])+'<h3>Garden favorites</h3>'+group([10,11,1,2,3,4,5,0]))
+ modal.scrollTop=0
 }
 function buy(i){
  if(i&&!s.owned?.includes(i)){
   if(balance()<decor[i][2])return
   ;(s.owned??=[]).push(i)
  }
- s.dec=i
+ const list=equipped()
+ s.display=!i?[]:list.includes(i)?list.filter(x=>x!==i):[...list,i].slice(-3)
+ s.dec=s.display.at(-1)||0
  modal.close()
  render()
 }
@@ -32,13 +73,13 @@ function week(){
  return '<p>Last 7 days · '+days.reduce((a,d)=>a+d[1],0)+' min · '+days.filter(d=>d[1]>=(s.goal||25)).length+' goal days</p><div class=week>'+days.map(([day,m])=>'<div>'+m+'<div style="height:'+Math.max(3,m/max*70)+'px"></div>'+day+'</div>').join('')+'</div>'
 }
 function historyView(garden){
- show(garden?'My garden':'Journal',(garden?'<button onclick="shop()">Decorate · '+balance()+' coins</button>':week())+(s.log.length?'<div id=items class="'+(garden?'grid':'')+'"></div>':'<p>Complete a session to grow your first tree.</p>'))
+ show(garden?'My garden':'Journal',(garden?'<button onclick="shop()">Shop · '+balance()+' coins</button>':week())+(s.log.length?'<div id=items class="'+(garden?'grid':'')+'"></div>':'<p>Complete a session to grow your first tree.</p>'))
  s.log.forEach((l,i)=>{
   const row=document.createElement('article')
   if(garden)row.innerHTML='<img alt="Pine bonsai" src="icon192.png">'+decor[l.dec||0][1]
   const name=document.createElement('div')
   name.textContent=l.name
-  row.append(name,new Date(l.date).toLocaleDateString()+' · '+l.min+' min')
+  row.append(name,new Date(l.date).toLocaleDateString()+' · '+l.min+' min · +'+l.min+' coins')
   const btn=document.createElement('button')
   btn.textContent=garden?'Name tree':l.done?'✓ Task done':'Mark task done'
   if(garden&&l.title)btn.textContent=l.title
