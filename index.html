@@ -1,11 +1,11 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Bonsai · Focus timer</title><meta name="description" content="Grow a bonsai while you focus. Start a five-minute session or set your own Pomodoro rhythm."><meta name="theme-color" content="#476a47">
-<link rel=stylesheet href=style.css>
+<link rel=manifest href=manifest.webmanifest><link rel=apple-touch-icon href=icon192.png><link rel=stylesheet href=style.css>
 <header>
 <strong><svg width="42" height="40" viewBox="0 0 42 40"><path fill="#885e47" d="M15 29Q24 19 10 15Q19 15 20 19L26 8Q24 20 30 17Q19 22 25 29"/><path fill="#557746" d="M3 17Q0 10 9 10Q10 6 16 9Q21 13 18 16ZM16 10Q11 4 20 4Q24 -2 30 4Q38 5 34 10ZM26 19Q23 14 31 13Q38 10 41 18Z"/><path fill="#c97855" d="M7 29H35L30 37H12Z"/></svg>Bonsai</strong>
 <nav><button class=active onclick="modal.close()"><i data-lucide=timer></i>Focus</button><button onclick="historyView(true)"><i data-lucide=trees></i>Garden</button><button onclick="historyView(false)"><i data-lucide=book-open></i>Journal</button></nav>
-<div><button id=sound aria-label="Toggle rain"><i data-lucide=volume-x></i></button><button onclick="settings()" aria-label=Settings><i data-lucide=settings></i></button></div>
+<div><button id=wallet onclick="shop()" aria-label="Coin shop"></button><button id=sound aria-label="Toggle rain"><i data-lucide=volume-x></i></button><button onclick="settings()" aria-label=Settings><i data-lucide=settings></i></button></div>
 </header>
-<main>
+<aside><button onclick="profile()"><i data-lucide=user-round></i> My plan</button><button onclick="installApp()"><i data-lucide=download></i> Install</button></aside><main>
 <div id=modes><button>Focus</button><button>Short break</button><button>Long break</button></div>
 <div id=time>25:00</div>
 <label><i data-lucide=pencil-line></i><input id=task maxlength=65 placeholder="What are you focusing on?" aria-label="Focus goal"></label>
@@ -13,6 +13,6 @@
 <button id=quick><i data-lucide=sprout></i>Just 5 minutes</button>
 </main>
 <img id=tree src=tree.png alt="Bonsai and Mochi">
-<footer><i data-lucide=sun></i>Today <span id=count></span> sessions <b>·</b> <span id=minutes></span> min</footer>
+<footer><i data-lucide=sun></i>Today <span id=count></span> sessions <b>·</b> <span id=minutes></span> min<button id=goal onclick="profile()"></button></footer><div id=ornament></div>
 <dialog id=modal></dialog>
-<script src=lucide.min.js></script><script src=app.js></script></html>
+<script src=lucide.min.js></script><script src=garden.js></script><script src=app.js></script></html>

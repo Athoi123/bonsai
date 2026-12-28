@@ -42,6 +42,7 @@ function render(){
  count.textContent=today.length
  count.nextSibling.textContent=today.length===1?' session ':' sessions '
  minutes.textContent=today.reduce((a,l)=>a+l.min,0)
+ updateGarden(Number(minutes.textContent))
  icons()
  tick()
 }
@@ -49,9 +50,10 @@ function tick(){
  const left=s.end?s.end-Date.now():s.left??total()
  if(left<=0){
   const rest=s.mode
-  if(!rest)s.log.unshift({date:s.end,min:total()/60000,name:s.task.trim()||'Focus session'})
+  if(!rest)s.log.unshift({date:s.end,min:total()/60000,dec:s.dec||0,name:s.task.trim()||'Focus session'})
   init(0)
-  show(rest?'Break complete':'Your bonsai has grown!',rest?'<button onclick="modal.close()">Back to focus</button>':'<p>Your tree is in the garden.</p><button class=active onclick="init(1);run()">Start short break</button><button onclick="init(0,true)">Focus for 5 more minutes</button><button onclick="historyView(true)">Visit garden</button>')
+  notifyDone(rest)
+  show(rest?'Break complete':'Your bonsai has grown!',rest?'<button onclick="modal.close()">Back to focus</button>':'<p>+'+s.log[0].min+' coins · Your tree is in the garden. Stretch or rest your eyes.</p><button class=active onclick="init(1);run()">Start short break</button><button onclick="init(0,true)">Focus for 5 more minutes</button><button onclick="historyView(true)">Visit garden</button>')
   return
  }
  const n=Math.ceil(left/1000)
@@ -67,17 +69,6 @@ function settings(){
   e.preventDefault()
   s.dur=Array.from(modal.querySelectorAll('input'),el=>Number(el.value))
   init(s.mode)
- }
-}
-function historyView(garden){
- show(garden?'My garden':'Journal',s.log.length?'<div id=items class="'+(garden?'grid':'')+'"></div>':'<p>Complete a focus session to plant your first bonsai.</p><button class=active onclick="modal.close()">Back to timer</button>')
- for(const l of s.log){
-  const row=document.createElement('article')
-  if(garden)row.innerHTML='<img alt="Pine bonsai" src="tree.png">'
-  const name=document.createElement('div')
-  name.textContent=l.name
-  row.append(name,new Date(l.date).toLocaleDateString()+' · '+l.min+' min')
-  document.getElementById('items').append(row)
  }
 }
 let audio
